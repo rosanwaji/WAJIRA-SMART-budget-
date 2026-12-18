@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0f766e" />
+<link rel="manifest" href="manifest.json" />
+<title>Supermarket Budget & Smart Discount App</title>
+<style>
+  :root {
+    --bg: #eef2f7; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --pri: #0f766e; --pri-2: #115e59; --ok: #15803d;
+    --warn: #b91c1c; --chip: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 760px; margin: auto; padding: 10px 10px 28px; }
+
+  .hero {
+    background: linear-gradient(135deg, #0f766e 0%, #1d4ed8 100%);
+    color: #fff; border-radius: 16px; padding: 13px; margin-bottom: 10px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .12);
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .hero-title { margin: 0; font-size: 16px; font-weight: 700; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .kpi-box { background: rgba(255,255,255,.15); border-radius: 10px; padding: 8px; }
+  .kpi-box small { display: block; color: rgba(255,255,255,.85); font-size: 10px; }
+  .kpi { font-size: 16px; font-weight: 800; margin-top: 1px; }
+  .over-txt { color: #fecaca; } .under-txt { color: #bbf7d0; }
+
+  .prog-wrap { margin-top: 9px; }
+  .prog-meta { display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,.92); margin-bottom: 4px; }
+  .prog-bar { height: 6px; background: rgba(255,255,255,.22); border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: #4ade80; transition: width .2s ease; }
+  .prog-fill.over { background: #f87171; }
+
+  .card {
+    background: var(--card); border-radius: 14px; padding: 10px 12px;
+    margin-bottom: 10px; border: 1px solid var(--line);
+    box-shadow: 0 1px 6px rgba(15, 23, 42, .04);
+  }
+  .row-inline { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .row-inline > * { flex: 1 1 0; min-width: 90px; }
+  .row-inline .fit { flex: 0 0 auto; min-width: 0; }
+
+  input, select, button {
+    width: 100%; padding: 8px 9px; border-radius: 9px;
+    border: 1px solid #cbd5e1; font-size: 13px; background: #fff; color: var(--ink);
+  }
+  input:focus, select:focus { outline: 2px solid rgba(15, 118, 110, .2); border-color: var(--pri); }
+  button { background: var(--pri); color: #fff; border: none; font-weight: 700; cursor: pointer; }
+  button.sec { background: var(--chip); color: var(--ink); border: 1px solid var(--line); }
+  button.ok { background: var(--ok); }
+  button.warn { background: var(--warn); }
+  button.sm { padding: 6px 8px; font-size: 12px; border-radius: 8px; width: auto; }
+
+  .drawer { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .drawer.open { display: block; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  @media (max-width: 520px) { .grid4 { grid-template-columns: repeat(2, 1fr); } }
+  .hint { display: block; margin-top: 4px; font-size: 11px; color: var(--pri-2); font-weight: 600; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .chips { display: flex; gap: 5px; }
+  .chip { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--chip); color: var(--muted); border: 1px solid var(--line); width: auto; }
+  .chip.active { background: var(--pri); color: #fff; border-color: var(--pri); }
+
+  .item-card {
+    display: flex; gap: 8px; align-items: flex-start; justify-content: space-between;
+    border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; margin-top: 7px; background: #fff;
+  }
+  .item-card.is-done { background: #f0fdf4; border-color: #bbf7d0; }
+  .done { text-decoration: line-through; opacity: .7; }
+  .pill { display: inline-block; background: #ccfbf1; color: #115e59; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+  .price-tag { font-size: 14px; font-weight: 800; }
+  .mini-controls { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .mini-controls select, .mini-controls input { padding: 4px 6px; font-size: 11px; border-radius: 7px; width: auto; }
+  .actions-col { display: flex; flex-direction: column; gap: 4px; width: 82px; flex-shrink: 0; }
+  .actions-col input { padding: 5px 6px; font-size: 12px; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 99; }
+  .modal { background: #fff; border-radius: 16px; padding: 14px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  @media (max-width: 480px) { .grid2 { grid-template-columns: 1fr; } }
+  .err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 8px 10px; border-radius: 10px; margin-bottom: 8px; display: none; font-size: 12px; }
+  small { color: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="errBox" class="err"></div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <h2 class="hero-title">🛒 Smart Budget</h2>
+      <button class="sec sm fit" type="button" onclick="toggleDrawer('cashDrawer')" style="background:rgba(255,255,255,.18);color:#fff;border:none">⚙️ Cash & Bill</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-box"><small>Est. Total</small><div id="estTotal" class="kpi">Rs. 0</div></div>
+      <div class="kpi-box"><small>Final Bill</small><div id="actTotal" class="kpi">Rs. 0</div></div>
+      <div class="kpi-box"><small>ඉතිරි මුදල</small><div id="remCash" class="kpi">Rs. 0</div></div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-meta">
+        <span id="progText">Usage: 0%</span>
+        <span id="tickSummary">0 / 0 ticked</span>
+      </div>
+      <div class="prog-bar"><div id="progFill" class="prog-fill"></div></div>
+    </div>
+
+    <div id="cashDrawer" class="drawer" style="border-top-color:rgba(255,255,255,.25)">
+      <div class="row-inline">
+        <div><small style="color:#e2e8f0">Cash (Rs.)</small><input id="cash" type="number" value="15000" oninput="saveAll()"></div>
+        <div><small style="color:#e2e8f0">Bill Disc</small>
+          <select id="billDiscType" onchange="saveAll()">
+            <option value="none">None</option>
+            <option value="pct">% Off</option>
+            <option value="rs">Rs. Off</option>
+          </select>
+        </div>
+        <div><small style="color:#e2e8f0">Value</small><input id="billDiscVal" type="number" min="0" value="0" oninput="saveAll()"></div>
+      </div>
+      <div style="margin-top:6px">
+        <input id="sheetUrl" placeholder="Apps Script URL (optional)" oninput="saveAll()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row-inline">
+      <input id="name" placeholder="බඩුවේ නම" style="flex:1.6" />
+      <input id="qty" type="number" step="any" min="0.001" value="1" placeholder="Qty" style="max-width:78px" oninput="updateAddPreview()" />
+      <select id="unit" style="max-width:74px" onchange="updateAddPreview()">
+        <option value="pcs">pcs</option>
+        <option value="kg">kg</option>
+        <option value="g">g</option>
+      </select>
+    </div>
+    <div class="row-inline" style="margin-top:6px">
+      <input id="estPrice" type="number" step="any" min="0" placeholder="Est. Rs." />
+      <input id="actPrice" type="number" step="any" min="0" placeholder="Actual Rs." oninput="updateAddPreview()" />
+      <button class="sec sm fit" type="button" onclick="toggleDrawer('offerDrawer')">Offer ▾</button>
+      <button class="sm fit" type="button" onclick="addItem()" style="padding:7px 14px">+ Add</button>
+    </div>
+
+    <div id="offerDrawer" class="drawer">
+      <div class="row-inline">
+        <input id="offerText" placeholder="ex: 2 gathoth 5% / Rs 150 off / 10%" />
+        <button class="sec sm fit" type="button" onclick="parseOffer('add')">Parse</button>
+      </div>
+      <div class="grid4" style="margin-top:6px">
+        <select id="offerMode" onchange="updateAddPreview()">
+          <option value="none">No Offer</option>
+          <option value="pct_all">% All</option>
+          <option value="rs_off">Rs. Off</option>
+          <option value="buy_n_pct_all">N→% All</option>
+          <option value="buy_n_pct_one">N→% 1</option>
+          <option value="override_final">Override</option>
+        </select>
+        <input id="offerN" type="number" min="2" value="2" placeholder="N" oninput="updateAddPreview()" />
+        <input id="offerVal" type="number" step="any" min="0" value="5" placeholder="% / Rs." oninput="updateAddPreview()" />
+        <input id="finalOverride" type="number" step="any" min="0" placeholder="Final Rs." oninput="updateAddPreview()" />
+      </div>
+      <small id="addParseHint" class="hint"></small>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="chips">
+        <button id="f-all" class="chip active" type="button" onclick="setFilter('all')">All</button>
+        <button id="f-pending" class="chip" type="button" onclick="setFilter('pending')">Pending</button>
+        <button id="f-done" class="chip" type="button" onclick="setFilter('done')">Ticked</button>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <button class="ok sm" type="button" onclick="syncSheet()">Sync</button>
+        <button class="sec sm" type="button" onclick="exportTxt()">.TXT</button>
+        <button class="sec sm" type="button" onclick="exportCsv()">.CSV</button>
+        <button id="installBtn" class="sec sm" type="button" onclick="handleInstall()">+ Home</button>
+        <button class="sec sm" type="button" onclick="clearDone()">Clear</button>
+        <button class="warn sm" type="button" onclick="resetData()">Reset</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div id="editModalBg" class="modal-bg">
+  <div class="modal">
+    <h3 style="margin:0 0 8px;font-size:15px">✏️ Edit Item</h3>
+    <div class="grid2">
+      <div><small>Name</small><input id="edName" /></div>
+      <div><small>Qty & Unit</small>
+        <div style="display:flex;gap:5px">
+          <input id="edQty" type="number" step="any" min="0.001" oninput="updateEditPreview()" />
+          <select id="edUnit" style="width:78px" onchange="updateEditPreview()">
+            <option value="pcs">pcs</option>
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+          </select>
+        </div>
+      </div>
+      <div><small>Est. Rs.</small><input id="edEst" type="number" step="any" min="0" /></div>
+      <div><small>Actual Rs.</small><input id="edAct" type="number" step="any" min="0" oninput="updateEditPreview()" /></div>
+    </div>
+
+    <div class="drawer open">
+      <div class="row-inline">
+        <input id="edOfferText" placeholder="ex: 2 gathoth 5% / Rs 150 off" />
+        <button class="sec sm fit" type="button" onclick="parseOffer('edit')">Parse</button>
+      </div>
+      <div class="grid2" style="margin-top:6px">
+        <div><small>Mode</small>
+          <select id="edMode" onchange="updateEditPreview()">
+            <option value="none">No Offer</option>
+            <option value="pct_all">% All</option>
+            <option value="rs_off">Rs. Off</option>
+            <option value="buy_n_pct_all">N→% All</option>
+            <option value="buy_n_pct_one">N→% 1</option>
+            <option value="override_final">Override</option>
+          </select>
+        </div>
+        <div><small>N</small><input id="edN" type="number" min="2" oninput="updateEditPreview()" /></div>
+        <div><small>Val (% / Rs.)</small><input id="edVal" type="number" step="any" min="0" oninput="updateEditPreview()" /></div>
+        <div><small>Final Rs.</small><input id="edFinal" type="number" step="any" min="0" oninput="updateEditPreview()" /></div>
+      </div>
+      <small id="edParseHint" class="hint"></small>
+    </div>
+
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <button type="button" onclick="saveEdit()">Save</button>
+      <button class="sec" type="button" onclick="closeEdit()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'shopAppV6';
+const $ = id => document.getElementById(id);
+let state = { cash: 15000, sheetUrl: '', billDiscType: 'none', billDiscVal: 0, items: [] };
+let editingId = null, currentFilter = 'all', deferredPrompt = null;
+
+function toggleDrawer(id) { $(id).classList.toggle('open'); }
+function showError(msg) { const b = $('errBox'); b.textContent = 'Error: ' + msg; b.style.display = msg ? 'block' : 'none'; }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state = Object.assign(state, p, { items: Array.isArray(p.items) ? p.items : [] });
+    }
+  } catch (e) { showError('Data load error'); }
+  ['cash','sheetUrl','billDiscType','billDiscVal'].forEach(k => {
+    const el = $(k);
+    if (el && state[k] !== undefined) el.value = state[k];
+  });
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  ['all','pending','done'].forEach(k => $('f-' + k).classList.toggle('active', k === f));
+  render();
+}
+
+function effQty(it) { const q = Math.max(0.001, Number(it.qty || 0)); return (it.unit || 'pcs') === 'g' ? q / 1000 : q; }
+function formatQty(it) {
+  const q = Number(it.qty || 0), u = it.unit || 'pcs';
+  if (u === 'g') return `${q}g (${(q/1000).toFixed(3)}kg)`;
+  if (u === 'kg') return `${q}kg`;
+  return `${q} pcs`;
+}
+
+function previewCalc(qty, unit, actPrice, mode, n, val, finalOverride) {
+  if (mode === 'override_final') return Number(finalOverride || 0);
+  const qRaw = Math.max(0.001, Number(qty || 1));
+  const q = unit === 'g' ? qRaw / 1000 : qRaw;
+  const p = Number(actPrice || 0), raw = q * p, d = Number(val || 0), nVal = Math.max(2, Number(n || 2));
+  const count = unit === 'pcs' ? q : Math.floor(q);
+  if (mode === 'pct_all') return raw * (1 - d / 100);
+  if (mode === 'rs_off') return Math.max(0, raw - d);
+  if (mode === 'buy_n_pct_all') return count >= nVal ? raw * (1 - d / 100) : raw;
+  if (mode === 'buy_n_pct_one') return count >= nVal ? (q - 1) * p + p * (1 - d / 100) : raw;
+  return raw;
+}
+
+function updateAddPreview() {
+  const el = $('addParseHint');
+  if (!el) return;
+  const fin = previewCalc($('qty').value, $('unit').value, $('actPrice').value, $('offerMode').value, $('offerN').value, $('offerVal').value, $('finalOverride').value);
+  el.textContent = `Preview Final: Rs. ${fin.toFixed(2)}`;
+}
+
+function updateEditPreview() {
+  const el = $('edParseHint');
+  if (!el) return;
+  const fin = previewCalc($('edQty').value, $('edUnit').value, $('edAct').value, $('edMode').value, $('edN').value, $('edVal').value, $('edFinal').value);
+  el.textContent = `Preview Final: Rs. ${fin.toFixed(2)}`;
+}
+
+function parseOffer(target = 'add') {
+  const isEdit = target === 'edit';
+  const txt = ($(isEdit ? 'edOfferText' : 'offerText').value || '').toLowerCase().trim();
+  if (!txt) return alert('Offer text එකක් දාන්න.');
+  const nums = (txt.match(/(\d+(?:\.\d+)?)/g) || []).map(Number);
+  const modeId = isEdit ? 'edMode' : 'offerMode', nId = isEdit ? 'edN' : 'offerN', valId = isEdit ? 'edVal' : 'offerVal';
+  let det = 'No Offer';
+  if (txt.includes('rs') || txt.includes('රු')) {
+    $(modeId).value = 'rs_off'; $(valId).value = nums[0] ?? 0; det = `Rs.${nums[0] ?? 0} Off`;
+  } else if ((txt.includes('2') || txt.includes('දෙක') || txt.includes('buy') || txt.includes('gathoth')) && (txt.includes('one') || txt.includes('එක') || txt.includes('1'))) {
+    $(modeId).value = 'buy_n_pct_one'; $(nId).value = nums[0] || 2; $(valId).value = nums[1] ?? 5; det = `${nums[0]||2}→${nums[1]??5}% 1`;
+  } else if (txt.includes('2') || txt.includes('දෙක') || txt.includes('buy') || txt.includes('gathoth')) {
+    $(modeId).value = 'buy_n_pct_all'; $(nId).value = nums[0] || 2; $(valId).value = nums[1] ?? 5; det = `${nums[0]||2}→${nums[1]??5}% All`;
+  } else if (txt.includes('%') || nums.length) {
+    $(modeId).value = 'pct_all'; $(valId).value = nums[0] ?? 0; det = `${nums[0]??0}% All`;
+  }
+  if (isEdit) updateEditPreview(); else updateAddPreview();
+  const h = $(isEdit ? 'edParseHint' : 'addParseHint');
+  if (h) h.textContent = `Detected: ${det} · ${h.textContent}`;
+}
+
+function calcLine(it, useEst = false) {
+  if (!useEst && it.offerMode === 'override_final') return Number(it.finalOverride || 0);
+  const q = effQty(it), p = Number(useEst ? (it.estPrice || 0) : (it.actPrice || 0)), raw = q * p;
+  if (useEst) return raw;
+  const val = Number(it.offerVal || 0), n = Math.max(2, Number(it.offerN || 2)), cnt = (it.unit === 'pcs') ? q : Math.floor(q);
+  if (it.offerMode === 'pct_all') return raw * (1 - val / 100);
+  if (it.offerMode === 'rs_off') return Math.max(0, raw - val);
+  if (it.offerMode === 'buy_n_pct_all') return cnt >= n ? raw * (1 - val / 100) : raw;
+  if (it.offerMode === 'buy_n_pct_one') return cnt >= n ? (q - 1) * p + p * (1 - val / 100) : raw;
+  return raw;
+}
+
+function offerLabel(it) {
+  if (it.offerMode === 'pct_all') return `${it.offerVal}% All`;
+  if (it.offerMode === 'rs_off') return `Rs.${it.offerVal} Off`;
+  if (it.offerMode === 'buy_n_pct_all') return `${it.offerN}→${it.offerVal}% All`;
+  if (it.offerMode === 'buy_n_pct_one') return `${it.offerN}→${it.offerVal}% 1`;
+  if (it.offerMode === 'override_final') return `Override Rs.${it.finalOverride}`;
+  return 'No Offer';
+}
+
+function saveAll() {
+  state.cash = Number($('cash').value || 0);
+  state.sheetUrl = $('sheetUrl').value.trim();
+  state.billDiscType = $('billDiscType').value;
+  state.billDiscVal = Number($('billDiscVal').value || 0);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  render();
+}
+
+function addItem() {
+  const n = $('name').value.trim();
+  if (!n) return alert('බඩුවේ නම දාන්න.');
+  state.items.push({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    name: n, qty: Math.max(0.001, Number($('qty').value || 1)), unit: $('unit').value || 'pcs',
+    estPrice: Number($('estPrice').value || 0), actPrice: Number($('actPrice').value || 0),
+    offerMode: $('offerMode').value, offerN: Math.max(2, Number($('offerN').value || 2)),
+    offerVal: Number($('offerVal').value || 0), finalOverride: Number($('finalOverride').value || 0), checked: false
+  });
+  $('name').value = ''; $('actPrice').value = ''; $('finalOverride').value = ''; $('offerText').value = ''; $('addParseHint').textContent = '';
+  saveAll();
+}
+
+function openEdit(id) {
+  const it = state.items.find(x => x.id === id); if (!it) return;
+  editingId = id;
+  $('edName').value = it.name; $('edQty').value = it.qty; $('edUnit').value = it.unit || 'pcs';
+  $('edEst').value = it.estPrice; $('edAct').value = it.actPrice; $('edOfferText').value = '';
+  $('edMode').value = it.offerMode || 'none'; $('edN').value = it.offerN || 2;
+  $('edVal').value = it.offerVal || 0; $('edFinal').value = it.finalOverride || 0;
+  $('editModalBg').style.display = 'flex'; updateEditPreview();
+}
+function closeEdit() { editingId = null; $('editModalBg').style.display = 'none'; }
+function saveEdit() {
+  const it = state.items.find(x => x.id === editingId); if (!it) return;
+  it.name = $('edName').value.trim() || it.name; it.qty = Math.max(0.001, Number($('edQty').value || 1));
+  it.unit = $('edUnit').value || 'pcs'; it.estPrice = Number($('edEst').value || 0); it.actPrice = Number($('edAct').value || 0);
+  it.offerMode = $('edMode').value; it.offerN = Math.max(2, Number($('edN').value || 2));
+  it.offerVal = Number($('edVal').value || 0); it.finalOverride = Number($('edFinal').value || 0);
+  closeEdit(); saveAll();
+}
+
+function setCheck(id, v) { const it = state.items.find(x => x.id === id); if (it) { it.checked = !!v; saveAll(); } }
+function setField(id, k, v) { const it = state.items.find(x => x.id === id); if (it) { it[k] = v; saveAll(); } }
+function delItem(id) { state.items = state.items.filter(x => x.id !== id); saveAll(); }
+function clearDone() { state.items = state.items.filter(x => !x.checked); saveAll(); }
+function resetData() {
+  if (!confirm('Reset කරන්නද?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = { cash: 15000, sheetUrl: '', billDiscType: 'none', billDiscVal: 0, items: [] };
+  loadState(); render();
+}
+
+function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function dateTimeStamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const date = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`, time = `${p(d.getHours())}-${p(d.getMinutes())}`;
+  return { fileStamp: `${date}_${time}`, display: `${date} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}` };
+}
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportTxt() {
+  const ts = dateTimeStamp();
+  const lines = [`Shopping List - ${ts.display}`, `Cash: Rs. ${Number(state.cash||0).toFixed(0)}`, '----------------------------------------'];
+  state.items.forEach(it => lines.push(`${it.checked?'[x]':'[ ]'} ${it.name} (${formatQty(it)}) | ${offerLabel(it)} | Rs. ${calcLine(it,false).toFixed(2)}`));
+  lines.push('----------------------------------------', `Est: ${$('estTotal').textContent}`, `Final: ${$('actTotal').textContent}`, `Rem: ${$('remCash').textContent}`);
+  downloadFile(`shopping-${ts.fileStamp}.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
+}
+function exportCsv() {
+  const ts = dateTimeStamp(), q = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  const rows = [['DateTime','Checked','Item','QtyUnit','Est','Act','Offer','FinalRs'].map(q).join(',')];
+  state.items.forEach(it => rows.push([ts.display, it.checked?'YES':'NO', it.name, formatQty(it), it.estPrice, it.actPrice, offerLabel(it), calcLine(it,false).toFixed(2)].map(q).join(',')));
+  downloadFile(`shopping-${ts.fileStamp}.csv`, rows.join('\n'), 'text/csv;charset=utf-8');
+}
+
+function render() {
+  try {
+    const listEl = $('list');
+    listEl.innerHTML = '';
+    let estSum = 0, tickedRaw = 0, tickedCount = 0;
+    state.items.forEach(it => { estSum += calcLine(it, true); if (it.checked) { tickedRaw += calcLine(it, false); tickedCount++; } });
+    const filtered = state.items.filter(it => currentFilter === 'pending' ? !it.checked : currentFilter === 'done' ? it.checked : true);
+    if (!filtered.length) listEl.innerHTML = '<div style="padding:12px;color:#64748b;text-align:center;font-size:12px">Items නැහැ.</div>';
+
+    filtered.forEach(it => {
+      const est = calcLine(it, true), fin = calcLine(it, false);
+      const div = document.createElement('div');
+      div.className = 'item-card ' + (it.checked ? 'is-done' : '');
+      div.innerHTML = `
+        <div style="display:flex;gap:8px;align-items:flex-start;flex:1">
+          <input type="checkbox" style="width:20px;height:20px;margin-top:2px" ${it.checked?'checked':''} onchange="setCheck(${it.id},this.checked)">
+          <div class="${it.checked?'done':''}" style="flex:1">
+            <div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(it.name)}</b><span class="price-tag">Rs. ${fin.toFixed(2)}</span></div>
+            <div style="margin-top:2px"><small>${esc(formatQty(it))} · Est: Rs. ${est.toFixed(0)}</small> <span class="pill">${esc(offerLabel(it))}</span></div>
+            <div class="mini-controls">
+              <select onchange="setField(${it.id},'offerMode',this.value)">
+                <option value="none" ${it.offerMode==='none'?'selected':''}>No Offer</option>
+                <option value="pct_all" ${it.offerMode==='pct_all'?'selected':''}>% All</option>
+                <option value="rs_off" ${it.offerMode==='rs_off'?'selected':''}>Rs. Off</option>
+                <option value="buy_n_pct_all" ${it.offerMode==='buy_n_pct_all'?'selected':''}>N→% All</option>
+                <option value="buy_n_pct_one" ${it.offerMode==='buy_n_pct_one'?'selected':''}>N→% 1</option>
+                <option value="override_final" ${it.offerMode==='override_final'?'selected':''}>Override</option>
+              </select>
+              <input type="number" value="${it.offerN||2}" style="width:48px" onchange="setField(${it.id},'offerN',Math.max(2,Number(this.value||2)))">
+              <input type="number" step="any" value="${it.offerVal||0}" style="width:58px" onchange="setField(${it.id},'offerVal',Number(this.value||0))">
+              <input type="number" step="any" value="${it.finalOverride||''}" placeholder="Final" style="width:68px" onchange="setField(${it.id},'finalOverride',Number(this.value||0))">
+            </div>
+          </div>
+        </div>
+        <div class="actions-col">
+          <input type="number" step="any" value="${it.actPrice||''}" placeholder="Actual" onchange="setField(${it.id},'actPrice',Number(this.value||0))">
+          <button class="sec sm" style="width:100%" type="button" onclick="openEdit(${it.id})">Edit</button>
+          <button class="sec sm" style="width:100%" type="button" onclick="delItem(${it.id})">Del</button>
+        </div>`;
+      listEl.appendChild(div);
+    });
+
+    let finalBill = tickedRaw;
+    if (state.billDiscType === 'pct') finalBill = tickedRaw * (1 - (state.billDiscVal || 0) / 100);
+    if (state.billDiscType === 'rs') finalBill = Math.max(0, tickedRaw - (state.billDiscVal || 0));
+    const rem = state.cash - finalBill;
+
+    $('estTotal').textContent = 'Rs. ' + estSum.toFixed(0);
+    $('actTotal').textContent = 'Rs. ' + finalBill.toFixed(0);
+    const remEl = $('remCash');
+    remEl.textContent = 'Rs. ' + rem.toFixed(0);
+    remEl.className = 'kpi ' + (rem < 0 ? 'over-txt' : 'under-txt');
+
+    const pct = state.cash > 0 ? Math.min(100, (finalBill / state.cash) * 100) : 0;
+    const realPct = state.cash > 0 ? (finalBill / state.cash) * 100 : 0;
+    $('progFill').style.width = pct.toFixed(1) + '%';
+    $('progFill').classList.toggle('over', rem < 0);
+    $('progText').textContent = `Usage: ${realPct.toFixed(0)}%`;
+    $('tickSummary').textContent = `${tickedCount} / ${state.items.length} ticked`;
+    showError('');
+  } catch (e) { showError(e.message || 'Render error'); }
+}
+
+async function syncSheet() {
+  if (!state.sheetUrl) return alert('Apps Script URL දාන්න.');
+  const payload = state.items.filter(x => x.checked).map(it => ({
+    name: it.name, qty: formatQty(it), estPrice: it.estPrice, actPrice: it.actPrice,
+    discType: offerLabel(it), discVal: it.offerVal, finalPrice: Number(calcLine(it, false).toFixed(2))
+  }));
+  if (!payload.length) return alert('Tick කරපු items නැහැ.');
+  await fetch(state.sheetUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: payload }) });
+  alert('Google Sheet එකට යැව්වා!');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if ($('installBtn')) $('installBtn').textContent = 'Install';
+});
+
+async function handleInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if ($('installBtn')) $('installBtn').textContent = '+ Home';
+    return;
+  }
+  alert('Chrome menu (⋮) → "Add to Home screen" (හෝ "Install app") ඔබන්න.');
+}
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+window.onerror = msg => showError(msg);
+loadState(); render(); updateAddPreview();
+</script>
+</body>
+</html>
