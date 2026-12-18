@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-budget-v8-2';
+const CACHE_NAME = 'smart-budget-v8-3';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
